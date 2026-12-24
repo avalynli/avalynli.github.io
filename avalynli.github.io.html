@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avalyn Li | Portfolio Island</title>
+<style>
+:root{--ink:#3b2a1a;--parch:#f4e7c5;--parch2:#ead8a8;--wood:#7a4e2b;--wood2:#573619;--green:#2f7d5b;--sky:#bfe6f3;--px:"Courier New",ui-monospace,Menlo,Consolas,monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a8fb7;color:var(--ink);font-family:var(--ui)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#stage{position:fixed;inset:0}
+#app{position:absolute;inset:0}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;display:block;outline-offset:-4px}
+.pxl{font-family:var(--px);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pbtn{font-family:var(--px);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:12px;background:var(--parch);border:3px solid var(--wood2);box-shadow:0 3px 0 var(--wood2);border-radius:4px;padding:8px 10px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.pbtn:hover{background:#fff3cf}
+.pbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood2)}
+.pbtn[aria-pressed=true]{background:#8fd18f;}
+#hudL{position:absolute;left:12px;top:12px;z-index:10}
+.brand{background:var(--parch);border:3px solid var(--wood2);box-shadow:0 3px 0 var(--wood2);padding:8px 12px;font-size:12px;border-radius:4px}
+#hudR{position:absolute;right:12px;top:12px;z-index:10;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 190px)}
+.seg{display:inline-flex;gap:0}
+.seg .pbtn{border-radius:0;margin-left:-3px}
+.seg .pbtn:first-child{border-radius:4px 0 0 4px;margin-left:0}
+.seg .pbtn:last-child{border-radius:0 4px 4px 0}
+#chips{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.chip{position:absolute;left:0;top:0;pointer-events:auto;background:var(--parch);border:3px solid var(--wood2);box-shadow:0 3px 0 var(--wood2);border-radius:4px;padding:6px 10px;font-size:11px;white-space:nowrap;will-change:transform;min-height:32px}
+.chip::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-5px;border:5px solid transparent;border-top:6px solid var(--wood2)}
+.chip:hover{background:#fff3cf}
+.chip{background:#ffd54a;font-size:12px}
+.chip.below::after{bottom:auto;top:-9px;border:5px solid transparent;border-bottom:6px solid var(--wood2)}
+#prompt{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:12;background:#fff3cf}
+#bottom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:12;display:flex;gap:8px;max-width:calc(100% - 16px)}
+#bottom .pbtn{min-height:48px;padding:8px 12px;font-size:12px}
+#bottom .short{display:none}
+#dpad{display:none;position:absolute;left:12px;bottom:84px;z-index:12;width:132px;height:132px;touch-action:none}
+#dpad button{position:absolute;width:44px;height:44px;border-radius:6px;background:rgba(244,231,197,.88);border:3px solid var(--wood2);font-size:18px;padding:0;touch-action:none}
+#dpad .u{left:44px;top:0}#dpad .d{left:44px;top:88px}#dpad .l{left:0;top:44px}#dpad .r{left:88px;top:44px}
+@media (pointer:coarse){#dpad{display:block}}
+#popup{position:absolute;z-index:30;top:64px;right:16px;bottom:84px;width:min(460px,calc(100% - 32px));display:flex;flex-direction:column;background:var(--parch);background-image:linear-gradient(rgba(122,78,43,.06) 1px,transparent 1px);background-size:100% 4px;border:4px solid var(--wood2);border-radius:6px;box-shadow:0 0 0 3px var(--parch2) inset,6px 6px 0 rgba(0,0,0,.28);transform:translateX(24px);opacity:0;transition:transform .2s,opacity .2s}
+#popup[hidden]{display:none}
+#popup.open{transform:none;opacity:1}
+#popup header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 8px}
+#popup h2{margin:0;font-size:16px;line-height:1.2}
+#popup h2:focus{outline:none}
+#pClose{width:40px;height:40px;min-height:40px;padding:0;font-size:18px}
+#pTabs{display:flex;gap:6px;padding:0 14px 8px}
+#pTabs[hidden]{display:none}
+#pTabs button{flex:1;min-height:44px;padding:6px 8px;font-family:var(--px);font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;background:var(--parch2);border:3px solid var(--wood2);border-radius:4px}
+#pTabs button[aria-selected=true]{background:#fff3cf;box-shadow:0 3px 0 var(--wood2)}
+#pBody{overflow:auto;padding:4px 14px 16px;font-size:15px;line-height:1.5;flex:1;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#pBody h3{margin:0 0 2px;font-size:16px}
+.card{background:rgba(255,250,235,.75);border:2px solid var(--wood);border-radius:4px;padding:10px 12px;margin:0 0 10px;box-shadow:2px 2px 0 rgba(87,54,25,.25)}
+.card .meta{font-size:13px;color:#6a5236;margin:0 0 6px}
+.card ul{margin:6px 0 0;padding-left:18px}.card li{margin:0 0 5px}
+.card.locked{border-style:dashed;text-align:center;color:#6a5236;background:rgba(234,216,168,.5)}
+.cases{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}
+.cases button{font-family:var(--ui);font-weight:600;font-size:13px;min-height:40px;padding:6px 11px;background:var(--parch2);border:2px solid var(--wood2);border-radius:16px;line-height:1.2}
+.cases button[aria-pressed=true]{background:#fff3cf;box-shadow:0 2px 0 var(--wood2);font-weight:800}
+.sub{margin:10px 0 6px;font-size:12px;color:var(--wood2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.chips span{background:#fff;border:2px solid var(--wood);border-radius:12px;padding:3px 9px;font-size:13px;line-height:1.3}
+.stat{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.stat div{flex:1;min-width:130px;background:#fff3cf;border:3px solid var(--wood2);border-radius:4px;padding:8px 10px;text-align:center}
+.stat b{display:block;font-family:var(--px);font-size:20px;line-height:1.2}
+.stat small{font-size:12px;color:#6a5236}
+.note{font-size:13px;color:#6a5236}
+.linkrow{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+.linkrow .pbtn{justify-content:flex-start;font-size:13px;text-transform:none;letter-spacing:.02em;font-family:var(--ui);padding:10px 12px}
+kbd{font-family:var(--px);background:#fff;border:2px solid var(--wood);border-radius:3px;padding:0 5px}
+#intro{position:absolute;inset:0;z-index:50;background:rgba(20,40,60,.6);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;backdrop-filter:blur(2px)}
+#intro[hidden]{display:none}
+#intro .box{max-width:640px;width:100%;max-height:100%;overflow:auto;background:var(--parch);border:4px solid var(--wood2);border-radius:6px;box-shadow:0 0 0 3px var(--parch2) inset,8px 8px 0 rgba(0,0,0,.3);padding:22px 24px}
+#intro h1{margin:0 0 4px;font-size:26px;line-height:1.15}
+#intro .t{margin:0 0 14px;font-size:12px;color:var(--green)}
+#intro p{margin:0 0 12px;line-height:1.55;font-size:15.5px}
+#intro .edu{font-size:13.5px;color:#5a4128;border-top:2px dashed var(--wood);padding-top:10px}
+#intro .pbtn{font-size:14px;padding:12px 18px;min-height:48px;background:#8fd18f;margin-top:4px}
+@media (max-width:700px){
+ #hudR{max-width:calc(100% - 24px);top:60px;left:12px;justify-content:flex-start}
+ #hudR .pbtn{padding:6px 8px;min-height:44px}
+ #bottom{width:calc(100% - 16px);gap:5px}
+ #bottom .pbtn{flex:1;padding:6px 2px;font-size:11px;min-width:0}
+ #bottom .full{display:none}#bottom .short{display:inline}
+ #prompt{bottom:76px}
+ #popup{left:0;right:0;top:auto;bottom:0;width:100%;max-height:72vh;height:72vh;border-radius:10px 10px 0 0;border-width:4px 4px 0;transform:translateY(40px)}
+ #popup.open{transform:none}
+ #dpad{bottom:130px}
+ .chip{font-size:9px;padding:3px 6px;min-height:0;border-width:2px;box-shadow:0 2px 0 var(--wood2)}
+ #app.popopen #chips{display:none}
+ #intro .box{padding:16px 16px}#intro h1{font-size:22px}
+}
+@media (max-width:700px){.cases{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.cases button{white-space:nowrap;flex:none}}
+@media (prefers-reduced-motion:reduce){#popup{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="app">
+ <canvas id="c" tabindex="0" aria-label="Interactive pixel-art island. Use arrow keys or W A S D to walk, E to open a nearby camp, or use the camp buttons at the bottom."></canvas>
+ <div id="chips"></div>
+ <div id="hudL"><div class="brand pxl">Avalyn's Island</div></div>
+ <div id="hudR">
+  <div class="seg" role="group" aria-label="Season">
+   <button class="pbtn" data-season="summer" aria-pressed="true">Summer</button>
+   <button class="pbtn" data-season="autumn" aria-pressed="false">Autumn</button>
+   <button class="pbtn" data-season="winter" aria-pressed="false">Winter</button>
+  </div>
+  <button class="pbtn" id="bSound" aria-pressed="false" aria-label="Sound (currently off)">Sound: off</button>
+  <button class="pbtn" id="bHelp" aria-label="Help">?</button>
+  <button class="pbtn" id="bOver" aria-label="Overview of the whole island">Overview</button>
+ </div>
+ <button class="pbtn" id="prompt" hidden></button>
+ <div id="dpad" aria-hidden="true"><button class="u" data-k="ArrowUp">&#9650;</button><button class="l" data-k="ArrowLeft">&#9664;</button><button class="r" data-k="ArrowRight">&#9654;</button><button class="d" data-k="ArrowDown">&#9660;</button></div>
+ <nav id="bottom" aria-label="Camps"></nav>
+ <aside id="popup" role="dialog" aria-labelledby="pTitle" hidden>
+  <header><h2 id="pTitle" class="pxl" tabindex="-1"></h2><button class="pbtn" id="pClose" aria-label="Close">&#10005;</button></header>
+  <div id="pTabs" role="tablist" hidden></div>
+  <div id="pCases" class="cases" role="group" aria-label="Choose an entry" hidden></div>
+  <div id="pBody"></div>
+ </aside>
+</div>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="iName">
+ <div class="box">
+  <h1 id="iName">Xiaoyun (Avalyn) Li</h1>
+  <p class="t pxl">Waterloo Math &times; Laurier BBA | Co-op, Summer 2027</p>
+  <p>Waterloo Math &times; Laurier BBA double-degree student who turns on-the-floor observations into small, tested improvements: redesigning a retail layout and piloting blind-box lines at Mumuso (sales tripled within two months), and leading a 10-person volunteer team at Toronto's Chinatown Festival. Backed by national math-contest results (CSMC 43, COMC Honours, Euclid Distinction), a Waterloo Financial Literacy Competition bronze, and a sourced consulting case on Coca-Cola Canada Bottling. Seeking a Summer 2027 co-op in data/business analytics, finance or operations.</p>
+  <p class="edu">Honours Business Administration (Wilfrid Laurier University) + Mathematics (University of Waterloo), double degree with co-op, 2026&ndash;2031.<br>Coursework: MATH 135, MATH 137, CS 115, BU111, EC120.</p>
+  <button class="pbtn" id="bStart">Start exploring</button>
+ </div>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+</div>
+<script>
+'use strict';
+/* ====== SETTINGS: fill in below ====== */
+const RESUME_URL = ''; // e.g. a link to your resume PDF. Leave empty to show "available on request".
+const EMAIL = 'a647li@uwaterloo.ca';
+const LINKEDIN = 'https://www.linkedin.com/in/xiaoyun-avalyn-li-11b5a5417';
+/* ====================================== */
+
+const li = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+const card = (t, meta, bullets, extra) => '<article class="card"><h3>' + t + '</h3>' + (meta ? '<p class="meta">' + meta + '</p>' : '') + (bullets ? li(bullets) : '') + (extra || '') + '</article>';
+const chipRow = a => '<div class="chips">' + a.map(x => '<span>' + x + '</span>').join('') + '</div>';
+const sub = t => '<h4 class="sub pxl">' + t + '</h4>';
+const lockIcon = '<svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true" style="image-rendering:pixelated;vertical-align:-5px;margin-right:6px"><rect x="3" y="1" width="5" height="1" fill="#573619"/><rect x="2" y="2" width="1" height="3" fill="#573619"/><rect x="8" y="2" width="1" height="3" fill="#573619"/><rect x="1" y="5" width="9" height="5" fill="#c9962b"/><rect x="5" y="6" width="1" height="3" fill="#573619"/></svg>';
+
+const WORK = [
+  ['Mumuso <span class="note">(lifestyle retail store)</span>', 'Part-time Shift Lead &middot; Jun 2025 &ndash; Feb 2026', [
+    'Redesigned the store layout after studying customer behaviour and price competition from nearby chains: best-seller samples at the entrance and low-priced add-ons at checkout; add-ons that previously did not sell began to sell.',
+    'Proposed and piloted blind-box product lines with the owner\'s approval (five series plus a "for trade" box to drive repeat visits); series often sold out, the store needed full restocks twice a week, and sales tripled within two months.',
+    'Led weekend shifts: delegated tasks, managed customer flow and restocking at rush hours, and trained new staff on store procedures, customer service and inventory.']],
+  ['CoCo Fresh Tea &amp; Juice', 'Part-time Bubble Tea Clerk &middot; Mar 2026 &ndash; Jul 2026', [
+    'Worked with the owner to set order quantities for each ingredient, based on which drinks sold most, customers\' taste preferences and when different customer groups usually visited.',
+    'Observed clear differences in preferences across customer groups (sugar level, fruit tea vs. milk tea, hot drinks) and peak demand on weekends; helped count back-kitchen inventory.',
+    'Made drinks quickly and accurately at peak hours, handled orders and payments, and followed food-safety procedures.']]
+];
+const LEAD = [
+  ['Chinese Student Association', 'Vice-President &middot; Sep 2025 &ndash; Jun 2026', [
+    'Planned cultural events, including a Lunar New Year celebration (calligraphy couplets, lantern-making).',
+    'Led the Winter Market booth: resolved a stalled approval through an agenda-based meeting with the teacher advisor and executives, partnered with a local bakery for safe, discounted food, and assigned roles; the booth sold out.',
+    'Managed the club budget and receipts and compared supplier quotes.',
+    'Expanded the executive team to include peers from different backgrounds and moved meetings from Mandarin to English.']],
+  ["Newcomers' Club", 'Event Coordinator &middot; Sep 2025 &ndash; Jun 2026', [
+    'Designed and ran weekly social activities for new international students.',
+    'Redesigned event formats (simpler rules, balanced teams) to remove language barriers.',
+    'Started monthly consultation sessions with three booths: School Life, Post-Secondary Pathways, Course Selection.',
+    'Managed event budgets and compared catering quotes.']],
+  ['Toronto Chinatown BIA', 'Festival Team Leader &middot; Jun 2024 &ndash; Jul 2025', [
+    'Led a 10-person volunteer team; reassigned volunteers in real time to high-traffic areas.',
+    'Supported stage setup, collected merchant feedback and tracked visitor flow.',
+    'Gave language support to seniors and visitors and handled on-site issues.']],
+  ['Canada One Family Network', 'Volunteer Team Lead (Data Collection &amp; Input) &middot; May 2025 &ndash; Jun 2026', [
+    'Led a small team entering event participation and donation data into a shared template.',
+    'Scheduled shifts and ran cross-checks and spot checks for accuracy.']],
+  ['Milliken Mills Public School', 'Event Volunteer &middot; Dec 2024 &ndash; May 2025', [
+    'Ran a cotton candy booth at the fun fair.',
+    'Moved the ticket table next to the booth so families bought tickets while waiting, shortening lines and reducing repeated questions.']],
+  ['Business Club (China)', 'Vice-President &middot; 2022 &ndash; 2023', [
+    'Led business case simulations and campus sales activities for club members.',
+    'In a multi-team trade simulation (producers, sellers, government, press), our seller team formed partnerships with producers and adapted to policy changes and yearly shocks, winning Best Seller.']]
+];
+const PROJECTS = [
+  ['Coca-Cola Canada Bottling Consulting Case', 'Individual report &middot; BU111, Laurier &middot; Fall 2026', [
+    'Designed "City Squad Weekly", a weekly basketball-themed team competition for Chinese Gen Z newcomers that ranks teams by participation rate rather than purchase volume and uses only existing products, to raise weekly consumption by 10%.',
+    'Built a threshold model using IRCC study-permit data as a population proxy (about 12% of roughly 100,000 newcomers must register to reach the target); ran &plusmn;15% sensitivity and off-season scenarios; estimated about $54,000 annual net revenue before costs.',
+    'Compiled an evidence table of six sourced assertions with stated limitations, and a three-risk plan with a month-6 go/no-go checkpoint.']],
+  ["McDonald's Canada Industry Analysis", 'Group project &middot; BU111, Laurier &middot; Fall 2026', [
+    'Analyzed McDonald\'s Canada with formal strategy models: PEST, Diamond-E, Porter\'s Five Forces, Porter\'s Generic Strategies and the Ansoff Matrix, plus a risk management analysis.',
+    'Used PEST to identify an opportunity and a threat for each dimension, supporting the group\'s recommendation of app-based direct ordering.',
+    'Interpreted 2019&ndash;2025 Euromonitor channel data (off-premise ordering rising to about 82% of limited-service restaurant sales) alongside platform commission figures.',
+    'Evaluated and cited sources from library databases, government, industry and polling organizations, verifying figures against originals.']],
+  ['AI-Assisted Study Tools', 'Personal project &middot; built with Claude', [
+    'Small interactive study programs for coursework, including a concept-review tool and a randomized practice-question quiz that remembers which questions I have completed.']],
+  ['This portfolio island', 'Fall 2026', [
+    'Concept, content and design direction by me, built with AI assistance (Claude).']]
+];
+const SKILLS = [
+  ['Analytical &amp; Quantitative', ['Advanced problem-solving (CSMC, COMC, Euclid)', 'Financial literacy (FLC Bronze Award)', 'Demand estimation', 'Sensitivity and scenario analysis', 'Strategy frameworks (PEST, Diamond-E, Five Forces, Ansoff)', 'Data tracking and record-keeping']],
+  ['Operations &amp; Customer Service', ['Ingredient ordering and inventory counts', 'Retail floor and cash operations', 'Merchandising', 'Customer insight', 'Staff training', 'Food and beverage service']],
+  ['Event &amp; Team Coordination', ['Volunteer scheduling', 'Event logistics', 'Budget coordination', 'Cross-club collaboration']],
+  ['Communication', ['English', 'Mandarin']],
+  ['Tools', ['Excel (XLOOKUP, PivotTables, charts)', 'Word', 'PowerPoint', 'Outlook', 'Teams', 'OneDrive/SharePoint', 'Copilot', 'Google Docs', 'Google Sheets', 'Google Slides', 'Canva', 'CapCut', 'Notion']],
+  ['AI Tools', ['Claude: data cleaning and analysis, content drafting and translation, research summaries and workflow automation, with human verification of outputs']]
+];
+
+const WORK_N = ['Mumuso', 'CoCo Fresh', 'Summer 2027 (locked)'];
+const LEAD_N = ['Chinese Student Association', "Newcomers' Club", 'Chinatown BIA', 'Canada One Family', 'Milliken Mills', 'Business Club'];
+const PROJ_N = ['Coca-Cola Canada Case', "McDonald's Canada Analysis", 'AI-Assisted Study Tools', 'This portfolio island'];
+const lockedCard = '<article class="card locked">' + lockIcon + '<b>Summer 2027 co-op: unlocking soon</b></article>';
+function workHTML(tab, ci) {
+  ci = ci || 0;
+  if (tab === 1) { const c = LEAD[ci]; return card(c[0], c[1], c[2]); }
+  return ci < WORK.length ? card(WORK[ci][0], WORK[ci][1], WORK[ci][2]) : lockedCard;
+}
+function studyHTML(tab, ci) { const c = PROJECTS[ci || 0]; return card(c[0], c[1], c[2]); }
+function skillsHTML() {
+  return SKILLS.map(g => sub(g[0]) + chipRow(g[1])).join('') +
+    sub('Awards') + li([
+      'Euclid Mathematics Contest, Certificate of Distinction (2026)',
+      'CSMC, score of 43 (2025)',
+      'COMC, Performance with Honours (2025)',
+      'Waterloo Financial Literacy Competition, Bronze Award (2024)']).replace('<ul>', '<ul style="margin-top:0">') +
+    sub('Beyond work') + chipRow(['School Choir (Sep 2024 &ndash; Jun 2026, Top 10 in a school-wide singing competition)', 'School Badminton Team (municipal level)']);
+}
+function contactHTML() {
+  const resume = RESUME_URL
+    ? '<a class="pbtn" href="' + RESUME_URL + '" target="_blank" rel="noopener noreferrer">Download resume (PDF)</a>'
+    : '<button class="pbtn" type="button" disabled aria-describedby="rnote">Download resume (PDF)</button><p class="note" id="rnote" style="margin:6px 0 0">Resume available on request: email me.</p>';
+  return '<p>Open to Summer 2027 co-op roles in data/business analytics, finance or operations.</p><div class="linkrow">' +
+    '<a class="pbtn" href="mailto:' + EMAIL + '">Email: ' + EMAIL + '</a>' +
+    '<a class="pbtn" href="' + LINKEDIN + '" target="_blank" rel="noopener noreferrer">LinkedIn: xiaoyun-avalyn-li</a></div>' +
+    '<div>' + resume + '</div>';
+}
+function helpHTML() {
+  return li([
+    '<b>Click or tap</b> a camp (or use the bottom buttons) and the avatar walks there, then opens it.',
+    '<b>Arrow keys / WASD</b> walk freely. Near a camp, press <kbd>E</kbd> to open it (or tap the prompt on touch screens).',
+    '<b>Esc</b> or the &times; button closes a card.',
+    '<b>Season</b> switches Summer, Autumn and Winter. <b>Sound</b> is off by default. <b>Overview</b> shows the whole island.',
+    'Everything on the island is also reachable with Tab and Enter.']);
+}
+
+const CAMPS = [
+  { id: 'work', name: 'Work Camp', short: 'Work', title: 'Work Camp', stand: [8, 8], below: true, chip: [132, 128], hit: [104, 80, 160, 130], tabs: ['Work', 'Leadership & Community'], cases: t => t === 1 ? LEAD_N : WORK_N, html: workHTML },
+  { id: 'study', name: 'Study & Projects Camp', short: 'Study', title: 'Study & Projects Camp', stand: [11, 14], chip: [186, 205], hit: [150, 205, 212, 245], cases: () => PROJ_N, html: studyHTML },
+  { id: 'skills', name: 'Skills Camp', short: 'Skills', title: 'Skills Camp', stand: [23, 8], below: true, chip: [379, 128], hit: [320, 60, 424, 134], html: skillsHTML }
+];
+const EXTRA = {
+  contact: { id: 'contact', name: 'Contact', title: 'Contact', html: contactHTML },
+  help: { id: 'help', name: 'Help', title: 'How to explore', html: helpHTML }
+};
+</script>
+<script>
+'use strict';
+const TILE = 16, COLS = 30, ROWS = 20, WW = COLS * TILE, WH = ROWS * TILE, HORIZON = 48;
+const RM_Q = window.matchMedia('(prefers-reduced-motion: reduce)');
+let RM = RM_Q.matches; RM_Q.addEventListener && RM_Q.addEventListener('change', e => { RM = e.matches; });
+
+/* ---------- palettes ---------- */
+const PAL = {
+  summer: { g1: '#79bd58', g2: '#6fb250', g3: '#5fa247', sand: '#e6d6a0', sand2: '#d3c188', water: '#4aa3c8', wave: '#6bbad8', foam: '#eaf7fb', lake: '#3b8fb8', lake2: '#5aaed0', sky: ['#8ed0ee', '#a6dcf2', '#bfe6f3', '#d6eff6'], hills: '#86b49a', city: '#6f93ab', leaf: [['#2f7a35', '#3f8f3f', '#63b457'], ['#357f3a', '#4ea04a', '#76c062'], ['#2c7433', '#46963f', '#5fae52']], cedar: ['#245636', '#2f6c41', '#3d8452'], dirt: '#c9a46a', dirt2: '#b8935a', cloud: '#ffffff' },
+  autumn: { g1: '#a3b050', g2: '#98a948', g3: '#8a9c40', sand: '#e0cf9a', sand2: '#cdb982', water: '#4f90ae', wave: '#6eaac4', foam: '#f3ecdf', lake: '#41809f', lake2: '#5f9fbb', sky: ['#efb98a', '#f4cba0', '#f8dcb6', '#fbe9cc'], hills: '#b58a5e', city: '#a08470', leaf: [['#b8381b', '#d9531e', '#ee7a2c'], ['#c8731c', '#e8962a', '#f4bc47'], ['#a22d1a', '#c9421f', '#e2652c']], cedar: ['#27553a', '#32694a', '#3f7f58'], dirt: '#b8915c', dirt2: '#a5804f', cloud: '#fff3e2' },
+  winter: { g1: '#e9f1f6', g2: '#dde9f1', g3: '#cfdfea', sand: '#cdd8df', sand2: '#b9c7d0', water: '#5a8bb3', wave: '#7ba6c8', foam: '#f4fafd', lake: '#cfe8f3', lake2: '#e9f6fb', sky: ['#b8cde0', '#cbdbe9', '#dde8f1', '#eaf1f7'], hills: '#a9b9c9', city: '#8fa3b8', leaf: [['#6b4a2b', '#7d5832', '#8d6a42'], ['#6b4a2b', '#7d5832', '#8d6a42'], ['#6b4a2b', '#7d5832', '#8d6a42']], cedar: ['#2a5a46', '#34705a', '#3f836a'], dirt: '#bfae94', dirt2: '#ac9b82', cloud: '#ffffff' }
+};
+let season = 'summer', P = PAL.summer;
+
+/* ---------- world data ---------- */
+const kind = [], walk = [], reserved = {};
+for (let y = 0; y < ROWS; y++) { kind[y] = []; walk[y] = []; for (let x = 0; x < COLS; x++) {
+  const cx = x + .5, cy = y + .5;
+  const land = ((cx - 15) / 13.5) ** 2 + ((cy - 11.5) / 7.5) ** 2 < 1;
+  const lake = ((cx - 9) / 3.4) ** 2 + ((cy - 14.5) / 2.2) ** 2 < 1;
+  kind[y][x] = land ? (lake ? 2 : 1) : 0;
+  walk[y][x] = kind[y][x] === 1;
+} }
+const DOCK = [[10, 14], [11, 14], [12, 14]];
+DOCK.forEach(d => { walk[d[1]][d[0]] = true; });
+function block(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) walk[y + j][x + i] = false; }
+block(7, 6, 3, 2); block(23, 6, 2, 2); block(21, 12, 1, 1);
+const CHAIRS = [[19, 12, 'R'], [23, 12, 'L'], [21, 10, 'D']];
+CHAIRS.forEach(c => block(c[0], c[1], 1, 1));
+const MOOSE = [15, 6]; block(MOOSE[0], MOOSE[1], 1, 1);
+const START = [15, 11];
+const isWalk = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && walk[y][x];
+
+function astar(sx, sy, gx, gy) {
+  if (!isWalk(gx, gy)) return null;
+  const k = (x, y) => y * COLS + x, g = {}, from = {}, open = [[0, sx, sy]], closed = {};
+  g[k(sx, sy)] = 0;
+  const h = (x, y) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + .41 * Math.min(dx, dy); };
+  while (open.length) {
+    open.sort((a, b) => a[0] - b[0]);
+    const [, x, y] = open.shift(), ck = k(x, y);
+    if (closed[ck]) continue; closed[ck] = 1;
+    if (x === gx && y === gy) { const p = [[x, y]]; let c = ck; while (from[c] !== undefined) { c = from[c]; p.push([c % COLS, (c / COLS) | 0]); } return p.reverse(); }
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (!isWalk(nx, ny)) continue;
+      if (dx && dy && (!isWalk(x + dx, y) || !isWalk(x, y + dy))) continue;
+      const nk = k(nx, ny), ng = g[ck] + (dx && dy ? 1.414 : 1);
+      if (g[nk] === undefined || ng < g[nk]) { g[nk] = ng; from[nk] = ck; open.push([ng + h(nx, ny), nx, ny]); }
+    }
+  }
+  return null;
+}
+function nearestWalk(tx, ty) {
+  if (isWalk(tx, ty)) return [tx, ty];
+  let best = null, bd = 1e9;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (walk[y][x]) { const d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd) { bd = d; best = [x, y]; } }
+  return best;
+}
+/* dirt paths from the plaza to each camp */
+const PATHTILES = {};
+CAMPS.forEach(c => { const p = astar(START[0], START[1], c.stand[0], c.stand[1]); (p || []).forEach(t => { PATHTILES[t[1] * COLS + t[0]] = 1; }); });
+/* trees */
+const TREES = [];
+const mapleList = [[5, 8], [4, 10], [5, 12], [6, 10], [11, 5], [13, 4], [17, 4], [18, 6], [19, 9], [26, 11], [25, 13], [24, 16], [20, 16], [16, 17], [13, 17], [10, 16], [5, 14], [3, 12], [14, 8], [16, 14], [14, 14], [7, 17], [22, 14], [12, 8]];
+const cedarList = [[20, 5], [22, 5], [21, 6], [22, 7], [25, 7], [26, 8], [25, 9], [21, 8], [27, 12], [23, 15], [25, 15], [8, 5], [6, 7]];
+function addTrees(list, t) { list.forEach(([x, y], i) => {
+  if (!isWalk(x, y) || PATHTILES[y * COLS + x]) return;
+  if (Math.abs(x - START[0]) + Math.abs(y - START[1]) < 3) return;
+  if (CAMPS.some(c => c.stand[0] === x && c.stand[1] === y)) return;
+  TREES.push({ x, y, t, v: (x * 7 + y * 13 + i) % 3 }); walk[y][x] = false; }); }
+addTrees(mapleList, 'maple'); addTrees(cedarList, 'cedar');
+
+/* ---------- drawing helpers ---------- */
+const hash = (x, y) => (Math.imul(x * 73856093 ^ y * 19349663, 2246822519) >>> 0) % 1000;
+const R = (c, col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+function blob(c, col, cx, cy, rx, ry) { for (let dy = -ry; dy <= ry; dy++) { const hw = Math.round(rx * Math.sqrt(1 - (dy / ry) ** 2)); c.fillStyle = col; c.fillRect(cx - hw, cy + dy, hw * 2, 1); } }
+function tri(c, col, cx, top, h, hw) { for (let r = 0; r < h; r++) { const w = Math.round(hw * (r + 1) / h); c.fillStyle = col; c.fillRect(cx - w, top + r, w * 2, 1); } }
+const cache = {};
+function sprite(key, w, h, ox, oy, fn) {
+  const k = season + key; if (cache[k]) return cache[k];
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.translate(ox, oy); fn(c);
+  return (cache[k] = { cv, ox, oy });
+}
+const blit = (ctx, s, x, y) => ctx.drawImage(s.cv, Math.round(x - s.ox), Math.round(y - s.oy));
+const snow = () => season === 'winter';
+
+function mapleSprite(v) { return sprite('maple' + v, 40, 46, 20, 44, c => {
+  const L = P.leaf[v];
+  R(c, '#5a3d22', -2, -12, 4, 12); R(c, '#7a5530', -1, -12, 2, 12); R(c, '#5a3d22', -4, -1, 8, 1);
+  if (snow()) {
+    R(c, L[0], 0, -28, 1, 18); R(c, L[0], -6, -26, 1, 8); R(c, L[0], 5, -27, 1, 9); R(c, L[0], -5, -26, 6, 1); R(c, L[0], 0, -24, 6, 1); R(c, L[0], -9, -30, 1, 6); R(c, L[0], 9, -32, 1, 6); R(c, L[1], -3, -34, 1, 8); R(c, L[1], 3, -35, 1, 8);
+    [[-9, -31, 3], [9, -33, 3], [-3, -35, 3], [3, -36, 3], [0, -29, 3]].forEach(s => R(c, '#fff', s[0] - 1, s[1], s[2], 1));
+    blob(c, '#ffffff', 0, -1, 5, 1);
+  } else {
+    blob(c, L[0], 0, -22, 14, 11); blob(c, L[1], -2, -25, 11, 9); blob(c, L[2], -3, -29, 6, 4); blob(c, L[1], 7, -24, 6, 6);
+    for (let i = 0; i < 14; i++) R(c, L[(i % 3)], -10 + (hash(i, v) % 20), -30 + (hash(v, i) % 16), 2, 1);
+  }
+}); }
+function cedarSprite(v) { return sprite('cedar' + v, 36, 52, 18, 50, c => {
+  const C = P.cedar;
+  R(c, '#5a3d22', -2, -6, 4, 6);
+  const L = [[-16, 14, 12], [-26, 16, 10], [-36, 14, 8], [-44, 12, 6]];
+  [[-24, 16, 12, C[0]], [-34, 15, 10, C[1]], [-43, 13, 8, C[2]], [-50, 10, 6, C[2]]].forEach((t, i) => { tri(c, t[3], 0, t[0] + (i ? 4 : 0), t[1] - (i ? 4 : 0) + (i === 0 ? 4 : 0), t[2]); });
+  if (snow()) { [[-24, 6, 7], [-34, 6, 6], [-43, 5, 5], [-50, 4, 3]].forEach((t, i) => tri(c, '#f6fbff', 0, t[0] + (i ? 4 : 0), t[1], t[2])); }
+}); }
+function cabinSprite() { return sprite('cabin', 56, 52, 4, 50, c => {
+  for (let i = 0; i < 8; i++) { R(c, i % 2 ? '#8c5b2e' : '#a06c3a', 0, -24 + i * 3, 48, 3); R(c, '#6b4220', 0, -24 + i * 3 + 2, 48, 1); }
+  R(c, '#6b4220', 0, -24, 3, 24); R(c, '#6b4220', 45, -24, 3, 24);
+  R(c, '#4a2f1c', 20, -15, 9, 15); R(c, '#e0b04a', 26, -8, 1, 1); R(c, '#2d1b0e', 20, -15, 9, 1);
+  R(c, '#573619', 5, -19, 11, 10); R(c, '#bfe6ef', 6, -18, 9, 8); R(c, '#573619', 10, -18, 1, 8); R(c, '#573619', 6, -14, 9, 1);
+  R(c, '#573619', 33, -19, 11, 10); R(c, '#bfe6ef', 34, -18, 9, 8); R(c, '#573619', 38, -18, 1, 8); R(c, '#573619', 34, -14, 9, 1);
+  R(c, '#7d7d86', 36, -46, 7, 14); R(c, '#5d5d66', 36, -46, 7, 2);
+  for (let r = 0; r < 22; r++) { const w = 28 - Math.round(r * 0.9) + 0; R(c, r % 4 === 3 ? '#5b2d1d' : '#7a3f2b', 24 - w, -46 + r + 2, w * 2, 1); }
+  R(c, '#4a2418', -4, -24, 56, 2);
+  if (snow()) { for (let r = 0; r < 6; r++) { const w = 28 - Math.round(r * 0.9); R(c, '#fff', 24 - w, -44 + r, w * 2, 1); } R(c, '#fff', -4, -26, 56, 2); }
+}); }
+function shedSprite() { return sprite('shed', 40, 46, 4, 44, c => {
+  for (let i = 0; i < 16; i++) { R(c, i % 2 ? '#a98458' : '#b8935f', i * 2, -26, 2, 26); }
+  R(c, '#7d5d38', 0, -26, 32, 1); R(c, '#5d4426', 0, -1, 32, 1);
+  R(c, '#4d3a22', 9, -17, 12, 17); R(c, '#6e5230', 10, -16, 10, 15); R(c, '#e0b04a', 18, -8, 1, 1);
+  R(c, '#5b7080', -3, -36, 38, 4); for (let r = 0; r < 8; r++) R(c, r % 2 ? '#4f6372' : '#5b7080', -3 + r, -36 - 0, 1, 0);
+  tri(c, '#657c8d', 16, -42, 10, 19); R(c, '#4a5b69', -3, -33, 38, 2);
+  R(c, '#6b4a2b', 24, -22, 1, 13); R(c, '#aab3ba', 23, -10, 3, 4); R(c, '#6b4a2b', 3, -22, 1, 11); R(c, '#aab3ba', 1, -23, 5, 2);
+  if (snow()) { tri(c, '#fff', 16, -42, 5, 9); R(c, '#fff', -3, -34, 38, 2); }
+}); }
+function chairSprite(dir) { return sprite('chair' + dir, 18, 20, 9, 18, c => {
+  if (dir === 'L') c.scale(-1, 1);
+  if (dir === 'D') { R(c, '#7a4e2b', -6, -6, 1, 6); R(c, '#7a4e2b', 5, -6, 1, 6); R(c, '#c0563a', -6, -9, 12, 4); R(c, '#d96a4a', -6, -16, 12, 5); R(c, '#a8452b', -6, -11, 12, 1); }
+  else { R(c, '#7a4e2b', -6, -6, 1, 6); R(c, '#7a4e2b', 4, -6, 1, 6); R(c, '#c0563a', -6, -8, 12, 3); R(c, '#d96a4a', -7, -16, 3, 9); R(c, '#a8452b', -6, -9, 12, 1); }
+  if (snow()) R(c, '#fff', dir === 'D' ? -6 : -6, -9, 12, 1);
+}); }
+function pitSprite() { return sprite('pit', 24, 20, 12, 15, c => {
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R(c, i % 2 ? '#8e949b' : '#a9aeb4', Math.round(Math.cos(a) * 8) - 1, Math.round(Math.sin(a) * 4) - 3, 3, 3); }
+  R(c, '#4a2f1c', -5, -3, 10, 2); R(c, '#6b4220', -4, -4, 8, 2); R(c, '#2b1a0e', -3, -2, 6, 1);
+}); }
+function booksSprite() { return sprite('books', 16, 14, 8, 13, c => {
+  R(c, '#3f5fa5', -6, -4, 12, 4); R(c, '#f4ecd0', -6, -3, 12, 1); R(c, '#b8432f', -5, -8, 10, 4); R(c, '#f4ecd0', -5, -6, 10, 1); R(c, '#4d8a52', -4, -11, 8, 3); R(c, '#f4ecd0', -4, -10, 8, 1);
+  if (snow()) R(c, '#fff', -4, -12, 8, 1);
+}); }
+
+/* ground layer */
+let ground = null;
+function buildGround() {
+  ground = document.createElement('canvas'); ground.width = WW; ground.height = WH;
+  const c = ground.getContext('2d');
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
+    if (kind[ty][tx] === 0) continue;
+    const x = tx * TILE, y = ty * TILE, hv = hash(tx, ty);
+    if (kind[ty][tx] === 2) { R(c, P.sand2, x, y, TILE, TILE); continue; }
+    const onPath = PATHTILES[ty * COLS + tx];
+    R(c, onPath ? P.dirt : ((tx + ty) % 2 ? P.g1 : P.g2), x, y, TILE, TILE);
+    for (let i = 0; i < 9; i++) { const hh = hash(tx * 9 + i, ty * 5 + i); R(c, onPath ? P.dirt2 : P.g3, x + hh % 15, y + ((hh / 15) | 0) % 15, 1, 2); }
+    if (!onPath) {
+      if (season === 'summer' && hv % 5 === 0) { const f = ['#fff', '#ffd84a', '#f58fb0', '#b69cf2'][hv % 4]; R(c, f, x + hv % 13 + 1, y + (hv >> 2) % 13 + 1, 2, 2); R(c, '#3d8a3d', x + hv % 13 + 1, y + (hv >> 2) % 13 + 3, 1, 1); }
+      if (season === 'autumn' && hv % 4 === 0) R(c, ['#d9531e', '#e8962a', '#b8381b'][hv % 3], x + hv % 13 + 1, y + (hv >> 2) % 13 + 1, 2, 2);
+      if (season === 'winter' && hv % 4 === 0) R(c, '#ffffff', x + hv % 13 + 1, y + (hv >> 2) % 13 + 1, 2, 1);
+    }
+    const nb = (dx, dy) => { const X = tx + dx, Y = ty + dy; return X < 0 || Y < 0 || X >= COLS || Y >= ROWS || kind[Y][X] !== 1; };
+    if (nb(0, -1)) { R(c, P.sand, x, y, TILE, 3); R(c, P.sand2, x, y + 3, TILE, 1); }
+    if (nb(0, 1)) { R(c, P.sand, x, y + 13, TILE, 3); R(c, P.sand2, x, y + 12, TILE, 1); }
+    if (nb(-1, 0)) { R(c, P.sand, x, y, 3, TILE); R(c, P.sand2, x + 3, y, 1, TILE); }
+    if (nb(1, 0)) { R(c, P.sand, x + 13, y, 3, TILE); R(c, P.sand2, x + 12, y, 1, TILE); }
+  }
+  /* log stack and stones near cabin */
+  R(c, '#7a4e2b', 10 * 16 + 2, 8 * 16 + 4, 12, 3); R(c, '#9a6a3a', 10 * 16 + 3, 8 * 16 + 2, 10, 3); R(c, '#c9a46a', 10 * 16 + 4, 8 * 16 + 3, 2, 1);
+}
+/* shoreline foam list */
+const FOAM = [];
+for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) if (kind[ty][tx] === 0) {
+  [[0, -1, 0, 0, 16, 2], [0, 1, 0, 14, 16, 2], [-1, 0, 0, 0, 2, 16], [1, 0, 14, 0, 2, 16]].forEach(s => {
+    const X = tx + s[0], Y = ty + s[1]; if (X >= 0 && Y >= 0 && X < COLS && Y < ROWS && kind[Y][X] === 1) FOAM.push([tx * 16 + s[2], ty * 16 + s[3], s[4], s[5], s[0], s[1], tx + ty]);
+  });
+}
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#c'), ctx = cv.getContext('2d'), popupEl = $('#popup'), live = $('#live');
+const st = { started: false, mode: 'overview', a: { x: START[0] * 16 + 8, y: START[1] * 16 + 10, dir: 'down', fr: 0, ft: 0, moving: false }, path: [], onArrive: null, keys: {}, t: 0, near: null, popup: null, cam: { x: 0, y: 0 }, S: 2, sOver: 2, sFollow: 3, dpr: 1, W: 0, H: 0, sound: false, lastFocus: null, hideTimer: 0, snap: true, tr: { tx: 0, ty: 0 } };
+const coarse = () => window.matchMedia('(pointer:coarse)').matches;
+const say = m => { live.textContent = ''; setTimeout(() => { live.textContent = m; }, 30); };
+
+/* ---------- avatar ---------- */
+function drawAvatar(c, x, y, dir, fr, moving, t) {
+  c.save(); c.translate(Math.round(x), Math.round(y));
+  const hair = '#16131a', skin = '#f3d0b0', hd = '#e2b690', hood = '#c9cdd3', hood2 = '#a9afb8', pants = '#39486a', shoe = '#26262f', eye = '#2a1d1d';
+  const ph = moving ? fr % 4 : 0;
+  const ub = moving ? -(ph % 2) : ((!RM && Math.sin(t * 2.2) > 0.25) ? -1 : 0);
+  R(c, 'rgba(0,0,0,.22)', -5, -1, 10, 3);
+  if (dir === 'left') c.scale(-1, 1);
+  if (dir === 'down' || dir === 'up') {
+    const ll = ph === 1 ? 1 : 0, rl = ph === 3 ? 1 : 0;
+    R(c, pants, -4, -5 - ll, 3, 4); R(c, pants, 1, -5 - rl, 3, 4); R(c, shoe, -4, -1 - ll, 3, 1); R(c, shoe, 1, -1 - rl, 3, 1);
+    R(c, hood, -5, -13 + ub, 10, 9); R(c, hood2, -5, -5 + ub, 10, 1);
+    const sl = ph === 1 ? -1 : ph === 3 ? 1 : 0;
+    R(c, hood, -7, -12 + ub + sl, 2, 7); R(c, hood, 5, -12 + ub - sl, 2, 7); R(c, skin, -7, -5 + ub + sl, 2, 1); R(c, skin, 5, -5 + ub - sl, 2, 1);
+    if (dir === 'down') {
+      R(c, hood2, -4, -14 + ub, 8, 2); R(c, hood2, -3, -7 + ub, 6, 1);
+      R(c, hair, -5, -21 + ub, 10, 4); R(c, skin, -3, -17 + ub, 6, 5); R(c, hair, -5, -17 + ub, 2, 10); R(c, hair, 3, -17 + ub, 2, 10); R(c, hd, -3, -13 + ub, 6, 1);
+      R(c, eye, -2, -15 + ub, 1, 2); R(c, eye, 1, -15 + ub, 1, 2);
+    } else {
+      R(c, hair, -5, -21 + ub, 10, 14);
+    }
+  } else {
+    const f = ph === 1 ? -2 : ph === 3 ? 2 : 0;
+    R(c, pants, -3 + f, -5, 3, 4); R(c, pants, 0 - f, -5, 3, 4); R(c, shoe, -2 + f, -1, 4, 1); R(c, shoe, 0 - f, -1, 4, 1);
+    R(c, hood, -3, -13 + ub, 7, 9); R(c, hood2, -3, -5 + ub, 7, 1); R(c, hood2, -2, -14 + ub, 5, 2);
+    R(c, hood, -1 - f, -12 + ub, 3, 6); R(c, skin, -1 - f, -6 + ub, 3, 1);
+    R(c, hair, -5, -21 + ub, 9, 5); R(c, hair, -5, -16 + ub, 4, 10); R(c, skin, -1, -17 + ub, 5, 5); R(c, hair, -1, -17 + ub, 5, 1); R(c, eye, 2, -15 + ub, 1, 2);
+  }
+  c.restore();
+}
+function drawMoose(c, t) {
+  const x = MOOSE[0] * 16 + 8, y = MOOSE[1] * 16 + 14;
+  const hd = (!RM && Math.sin(t * .7) > .8) ? 2 : 0, ear = (!RM && Math.sin(t * 2.3) > .93) ? 1 : 0, br = (!RM && Math.sin(t * 2) > .2) ? 0 : 0;
+  c.save(); c.translate(x, y);
+  R(c, 'rgba(0,0,0,.2)', -8, -1, 16, 3);
+  R(c, '#4a2f1c', -6, -6, 2, 6); R(c, '#4a2f1c', -2, -6, 2, 6); R(c, '#4a2f1c', 2, -6, 2, 6); R(c, '#4a2f1c', 5, -6, 2, 6);
+  R(c, '#7a4f2f', -8, -13, 16, 8); R(c, '#8d6038', -7, -14, 14, 2); R(c, '#6a4326', -5, -17, 6, 4); R(c, '#5a3a20', -8, -7, 16, 2);
+  R(c, '#7a4f2f', 6, -17 + hd, 4, 6); R(c, '#8d6038', 8, -13 + hd, 5, 5); R(c, '#a47c54', 11, -11 + hd, 3, 3); R(c, '#2b1b10', 10, -15 + hd, 1, 1);
+  R(c, '#6a4326', 5, -19 + hd - ear, 2, 3); R(c, '#d8c9a0', 6, -21 + hd, 7, 1); R(c, '#d8c9a0', 6, -23 + hd, 1, 3); R(c, '#d8c9a0', 9, -23 + hd, 1, 2); R(c, '#d8c9a0', 12, -23 + hd, 1, 3);
+  R(c, '#4a2f1c', -9, -12, 2, 2);
+  if (snow()) R(c, '#fff', -7, -14, 12, 1);
+  c.restore();
+}
+function drawFire(c, t) {
+  const x = 21 * 16 + 8, y = 12 * 16 + 12, f = RM ? 0 : Math.round((Math.sin(t * 9) + Math.sin(t * 13 + 1)) / 2);
+  c.save(); c.translate(x, y); c.globalAlpha = .14; blob(c, '#ffb04a', 0, -4, 26 + f, 18 + f); c.globalAlpha = .12; blob(c, '#ffd27a', 0, -4, 16, 11); c.globalAlpha = 1;
+  R(c, '#e0521e', -4, -9 + f, 8, 6); R(c, '#f08a24', -3, -12 + f, 6, 8); R(c, '#f7d046', -1, -14 + f, 3, 8); R(c, '#fff3b0', 0, -8, 1, 4);
+  c.restore();
+}
+function drawBoat(c, t) {
+  const bob = (RM || snow()) ? 0 : Math.round(Math.sin(t * 1.6)), x = 8 * 16 + 8, y = 15 * 16 + 8 + bob;
+  c.save(); c.translate(x, y); R(c, 'rgba(0,0,0,.18)', -9, 2, 18, 2);
+  R(c, '#a5703f', -8, -3, 16, 5); R(c, '#a5703f', -10, -4, 3, 2); R(c, '#a5703f', 7, -4, 3, 2); R(c, '#6b4423', -6, -3, 12, 2); R(c, '#7d5230', -7, 1, 14, 1); R(c, '#d9c28c', -1, -4, 2, 1);
+  R(c, '#6b4a2b', -2, -9, 1, 7); R(c, '#aab3ba', -3, -10, 3, 2);
+  c.restore();
+}
+function drawDock(c) {
+  const x0 = 10 * 16, y0 = 14 * 16 + 3;
+  R(c, '#5a3d22', x0 - 2, y0 + 10, 2, 3); R(c, '#5a3d22', x0 + 46, y0 + 10, 2, 3); R(c, '#5a3d22', x0 - 2, y0 - 2, 2, 3); R(c, '#5a3d22', x0 + 46, y0 - 2, 2, 3);
+  for (let i = 0; i < 12; i++) { R(c, i % 2 ? '#a77a45' : '#b88a52', x0 + i * 4, y0, 4, 10); R(c, '#6b4a2b', x0 + i * 4 + 3, y0, 1, 10); }
+  R(c, '#6b4a2b', x0, y0 + 9, 48, 1);
+  if (snow()) R(c, 'rgba(255,255,255,.85)', x0, y0, 48, 2);
+}
+function drawLake(c, t) {
+  const ice = snow();
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) if (kind[ty][tx] === 2) {
+    const x = tx * 16, y = ty * 16, hv = hash(tx, ty);
+    R(c, P.lake, x, y, 16, 16);
+    if (ice) { R(c, P.lake2, x + 2, y + 3, 6, 1); R(c, P.lake2, x + 8, y + 10, 5, 1); if (hv % 3 === 0) { R(c, '#b3d7e6', x + 3, y + 6, 1, 5); R(c, '#b3d7e6', x + 4, y + 11, 3, 1); } }
+    else { const sh = RM ? 0 : Math.round(Math.sin(t * 1.5 + tx * .8 + ty) * 2); R(c, P.lake2, x + 3 + (hv % 5) + sh, y + 4 + (hv % 3) * 3, 5, 1); R(c, P.lake2, x + 8 + sh, y + 12, 4, 1); }
+  }
+}
+let CLOUDS = [[20, 8, 22], [150, 18, 16], [270, 6, 26], [380, 20, 18], [520, 10, 20]];
+const SKY_CITY = [[318, 5, 14], [324, 6, 20], [331, 5, 12], [340, 6, 16], [412, 6, 18], [419, 5, 12], [425, 7, 22], [433, 5, 14], [441, 6, 10]];
+function drawBackground(c, wx0, wx1, wy0, wy1, t) {
+  const W = wx1 - wx0 + 2, y0 = Math.min(wy0 - 2, -4000), bh = HORIZON / 4;
+  R(c, P.sky[0], wx0 - 1, y0, W, -y0 + bh + 1); R(c, P.sky[1], wx0 - 1, bh, W, bh + 1); R(c, P.sky[2], wx0 - 1, bh * 2, W, bh + 1); R(c, P.sky[3], wx0 - 1, bh * 3, W, bh + 1);
+  CLOUDS.forEach((k, i) => { const x = (((k[0] + (RM ? 0 : t * (2 + i * .6))) % 900) + 900) % 900 - 220, y = k[1], w = k[2]; R(c, P.cloud, x, y + 3, w, 3); R(c, P.cloud, x + 4, y, w - 10, 4); R(c, P.cloud, x + 2, y + 5, w - 4, 1); });
+  for (let x = Math.floor(wx0 / 2) * 2 - 2; x < wx1 + 2; x += 2) { const h = Math.round(7 + 4 * Math.sin(x * .045) + 3 * Math.sin(x * .13 + 1)); R(c, P.hills, x, HORIZON - h, 2, h + 1); }
+  SKY_CITY.forEach(b => R(c, P.city, b[0], HORIZON - b[2], b[1], b[2] + 1));
+  const cx = 394; R(c, P.city, cx - 2, HORIZON - 8, 5, 9); R(c, P.city, cx - 1, HORIZON - 30, 3, 24); R(c, P.city, cx, HORIZON - 34, 1, 6);
+  R(c, P.city, cx - 4, HORIZON - 32, 9, 2); R(c, P.city, cx - 3, HORIZON - 30, 7, 2); R(c, P.city, cx - 2, HORIZON - 28, 5, 1); R(c, P.city, cx, HORIZON - 44, 1, 12);
+  R(c, P.water, wx0 - 1, HORIZON, W, wy1 - HORIZON + 2);
+  for (let y = HORIZON + 6, r = 0; y < wy1 + 2; y += 8, r++) {
+    const off = RM ? 0 : (t * 5 * (r % 2 ? 1 : -1)) % 14, base = Math.floor(wx0 / 14) * 14;
+    for (let x = base - 14; x < wx1 + 14; x += 14) R(c, P.wave, Math.round(x + (r * 5) % 14 + off), y, 6, 1);
+  }
+  FOAM.forEach(f => { const o = RM ? 1 : Math.round((Math.sin(t * 2 + f[6] * .7) + 1)); c.globalAlpha = .85; R(c, P.foam, f[0] + f[4] * o, f[1] + f[5] * o, f[2], f[3]); c.globalAlpha = 1; });
+}
+
+/* ---------- layout & render ---------- */
+function layout() {
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  st.dpr = dpr; st.W = cv.width = Math.max(2, Math.round(r.width * dpr)); st.H = cv.height = Math.max(2, Math.round(r.height * dpr));
+  st.sOver = Math.max(1, Math.floor(Math.min(st.W / WW, st.H / WH)));
+  st.sFollow = Math.max(st.sOver + 1, Math.round(st.sOver * 1.5)); st.snap = true;
+}
+function visRect() {
+  let vx = 0, vy = 0, vw = st.W, vh = st.H;
+  if (st.popup && !popupEl.hidden) { const pr = popupEl.getBoundingClientRect();
+    if (window.matchMedia('(max-width:700px)').matches) vh = Math.max(st.H * .28, pr.top * st.dpr); else vw = Math.max(st.W * .3, pr.left * st.dpr - 8 * st.dpr); }
+  return { vx, vy, vw, vh };
+}
+function updateCam(dt) {
+  const S = st.S = st.mode === 'overview' ? st.sOver : st.sFollow, v = visRect();
+  const fx = st.mode === 'follow' ? st.a.x : WW / 2, fy = st.mode === 'follow' ? st.a.y - 10 : WH / 2 + 8;
+  const fit = (f, vs, vl, wl) => { const cl = vl / S; if (wl <= cl) return wl / 2 - (vs + vl / 2) / S; return Math.min(Math.max(f - (vs + vl / 2) / S, -vs / S), wl - (vs + vl) / S); };
+  const tx = fit(fx, v.vx, v.vw, WW), ty = fit(fy, v.vy, v.vh, WH);
+  if (st.snap || st.mode === 'overview' || RM) { st.cam.x = tx; st.cam.y = ty; st.snap = false; } else { const k = Math.min(1, dt * 7); st.cam.x += (tx - st.cam.x) * k; st.cam.y += (ty - st.cam.y) * k; }
+}
+let parts = [], partKey = '';
+function resetParts() {
+  parts = []; partKey = season + st.W + st.H + st.S; if (RM || season === 'summer') return;
+  const vw = st.W / st.S, vh = st.H / st.S, n = Math.min(260, Math.round(vw * vh / (season === 'winter' ? 700 : 1500)));
+  for (let i = 0; i < n; i++) parts.push({ x: Math.random() * vw, y: Math.random() * vh, vy: season === 'winter' ? 10 + Math.random() * 14 : 8 + Math.random() * 10, ph: Math.random() * 6, c: season === 'winter' ? '#ffffff' : ['#d9531e', '#e8962a', '#b8381b', '#f4bc47'][i % 4] });
+}
+function render(dt) {
+  const S = st.S, t = st.t; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = P.water; ctx.fillRect(0, 0, st.W, st.H);
+  const tx = Math.round(st.cam.x * S), ty = Math.round(st.cam.y * S); st.tr.tx = tx; st.tr.ty = ty;
+  ctx.setTransform(S, 0, 0, S, -tx, -ty);
+  const wx0 = tx / S, wx1 = (tx + st.W) / S, wy0 = ty / S, wy1 = (ty + st.H) / S;
+  drawBackground(ctx, Math.floor(wx0), Math.ceil(wx1), Math.floor(wy0), Math.ceil(wy1), t);
+  ctx.drawImage(ground, 0, 0); drawLake(ctx, t); drawDock(ctx);
+  const E = [];
+  TREES.forEach(tr => { const s = tr.t === 'maple' ? mapleSprite(tr.v) : cedarSprite(tr.v); E.push([tr.y * 16 + 15, () => blit(ctx, s, tr.x * 16 + 8, tr.y * 16 + 15)]); });
+  E.push([8 * 16, () => { blit(ctx, cabinSprite(), 112, 128); if (!RM) for (let i = 0; i < 3; i++) { const ph = (t * .35 + i / 3) % 1; ctx.globalAlpha = .75 * (1 - ph); R(ctx, snow() ? '#e8eef3' : '#f4f4f4', Math.round(151 + Math.sin(ph * 7 + i) * 2), Math.round(80 - ph * 20), 3 + Math.round(ph * 3), 3 + Math.round(ph * 2)); ctx.globalAlpha = 1; } }]);
+  E.push([8 * 16, () => blit(ctx, shedSprite(), 368, 128)]);
+  CHAIRS.forEach(c => E.push([c[1] * 16 + 15, () => blit(ctx, chairSprite(c[2]), c[0] * 16 + 8, c[1] * 16 + 15)]));
+  E.push([12 * 16 + 14, () => { blit(ctx, pitSprite(), 21 * 16 + 8, 12 * 16 + 14); drawFire(ctx, t); }]);
+  E.push([14 * 16 + 10, () => blit(ctx, booksSprite(), 12 * 16 + 5, 14 * 16 + 10)]);
+  E.push([15 * 16 + 8, () => drawBoat(ctx, t)]);
+  E.push([MOOSE[1] * 16 + 14, () => drawMoose(ctx, t)]);
+  E.push([st.a.y, () => drawAvatar(ctx, st.a.x, st.a.y, st.a.dir, st.a.fr, st.a.moving, t)]);
+  E.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
+  if (partKey !== season + st.W + st.H + S) resetParts();
+  if (parts.length) { ctx.setTransform(S, 0, 0, S, 0, 0); const vw = st.W / S, vh = st.H / S;
+    parts.forEach(p => { p.y += p.vy * dt; p.ph += dt * 2; p.x += Math.sin(p.ph) * (season === 'winter' ? .15 : .5) + (season === 'autumn' ? .12 : .02);
+      if (p.y > vh) { p.y = -3; p.x = Math.random() * vw; } if (p.x > vw) p.x = 0; if (p.x < 0) p.x = vw;
+      if (season === 'winter') R(ctx, p.c, Math.round(p.x), Math.round(p.y), 1, 1); else { R(ctx, p.c, Math.round(p.x), Math.round(p.y), 3, 2); R(ctx, p.c, Math.round(p.x) + 1, Math.round(p.y) - 1, 1, 1); } }); }
+  /* DOM overlay */
+  CAMPS.forEach(c => { const el = c.el, sx = (c.chip[0] * S - tx) / st.dpr, sy = (c.chip[1] * S - ty) / st.dpr; el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) ' + (c.below ? 'translate(-50%,0) translateY(8px)' : 'translate(-50%,-100%) translateY(-6px)'); });
+}
+
+/* ---------- movement ---------- */
+function hitBox(x, y) { return [[-4, -3], [4, -3], [-4, 0], [4, 0]].some(o => !isWalk(Math.floor((x + o[0]) / 16), Math.floor((y + o[1]) / 16))); }
+function setDir(dx, dy) { if (Math.abs(dx) > Math.abs(dy)) st.a.dir = dx < 0 ? 'left' : 'right'; else if (dy) st.a.dir = dy < 0 ? 'up' : 'down'; }
+function update(dt) {
+  st.t += dt; const a = st.a, k = st.keys; a.moving = false;
+  const dx = (k.right ? 1 : 0) - (k.left ? 1 : 0), dy = (k.down ? 1 : 0) - (k.up ? 1 : 0), sp = 58;
+  if ((dx || dy) && st.started && !st.popup) {
+    st.path = []; st.onArrive = null; if (st.mode !== 'follow') { st.mode = 'follow'; st.snap = true; }
+    const m = Math.hypot(dx, dy), mx = dx / m * sp * dt, my = dy / m * sp * dt;
+    if (!hitBox(a.x + mx, a.y)) a.x += mx; if (!hitBox(a.x, a.y + my)) a.y += my;
+    setDir(dx, dy); a.moving = true;
+  } else if (st.path.length) {
+    const w = st.path[0], vx = w[0] - a.x, vy = w[1] - a.y, d = Math.hypot(vx, vy), step = sp * dt;
+    if (d <= step) { a.x = w[0]; a.y = w[1]; st.path.shift(); } else { a.x += vx / d * step; a.y += vy / d * step; setDir(vx, vy); }
+    a.moving = true;
+    if (!st.path.length) { a.moving = false; const f = st.onArrive; st.onArrive = null; if (f) f(); }
+  }
+  if (a.moving) { a.ft += dt; if (a.ft > .16) { a.ft = 0; a.fr = (a.fr + 1) % 4; if (a.fr % 2 === 0) blip(); } } else { a.fr = 0; a.ft = 0; }
+  let near = null; CAMPS.forEach(c => { if (Math.hypot(a.x - (c.stand[0] * 16 + 8), a.y - (c.stand[1] * 16 + 10)) < 22) near = c; });
+  if (near !== st.near) { st.near = near; if (near && st.started && !st.popup) say('Near ' + near.name + '. ' + (coarse() ? 'Tap the prompt' : 'Press E') + ' to open.'); }
+  const pb = $('#prompt'), show = !!near && st.started && !st.popup;
+  if (show) { const txt = (coarse() ? 'Tap to open ' : 'Press E: ') + near.name; if (pb.textContent !== txt) pb.textContent = txt; }
+  if (pb.hidden === show) pb.hidden = !show;
+}
+function tileOf() { return [Math.floor(st.a.x / 16), Math.floor((st.a.y - 2) / 16)]; }
+function walkTo(tx, ty, then) {
+  let [sx, sy] = tileOf(); if (!isWalk(sx, sy)) { const n = nearestWalk(sx, sy); sx = n[0]; sy = n[1]; }
+  const g = nearestWalk(tx, ty), p = astar(sx, sy, g[0], g[1]);
+  st.mode = 'follow'; st.snap = false;
+  if (!p) { if (then) then(); return; }
+  st.path = p.slice(1).map(q => [q[0] * 16 + 8, q[1] * 16 + 10]); st.onArrive = then || null;
+  if (!st.path.length && then) { st.onArrive = null; then(); }
+}
+function goCamp(id) {
+  const c = CAMPS.find(x => x.id === id); if (!c || !st.started) return;
+  if (st.popup) closePopup(false);
+  say('Walking to ' + c.name); st.a.moving = false;
+  walkTo(c.stand[0], c.stand[1], () => { st.a.dir = 'up'; openCamp(c); });
+}
+
+/* ---------- popup ---------- */
+function openCamp(c) { openPopup(c); }
+function openPopup(def) {
+  clearTimeout(st.hideTimer);
+  if (!st.popup) st.lastFocus = document.activeElement;
+  st.popup = def.id; st.snap = false; $('#app').classList.add('popopen');
+  $('#pTitle').textContent = def.title; const tabs = $('#pTabs'), body = $('#pBody');
+  tabs.innerHTML = ''; tabs.hidden = !def.tabs;
+  let curTab = 0, curCase = 0; const cases = $('#pCases');
+  const draw = () => { body.innerHTML = def.html(curTab, curCase); body.scrollTop = 0;
+    if (def.cases) { const names = def.cases(curTab); cases.hidden = false; cases.innerHTML = ''; names.forEach((n, j) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', j === curCase); b.onclick = () => { curCase = j; draw(); }; cases.appendChild(b); }); } else { cases.hidden = true; cases.innerHTML = ''; } };
+  const show = i => { curTab = i; curCase = 0; draw(); if (def.tabs) { body.setAttribute('role', 'tabpanel'); body.setAttribute('aria-labelledby', 'tab' + i); tabs.querySelectorAll('button').forEach((b, j) => { b.setAttribute('aria-selected', j === i); b.tabIndex = j === i ? 0 : -1; }); } };
+  if (def.tabs) {
+    def.tabs.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'tab' + i; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'pBody'); b.textContent = n; b.onclick = () => show(i);
+      b.onkeydown = e => { const L = def.tabs.length; let j = i; if (e.key === 'ArrowRight') j = (i + 1) % L; else if (e.key === 'ArrowLeft') j = (i + L - 1) % L; else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = L - 1; else return; e.preventDefault(); show(j); tabs.children[j].focus(); }; tabs.appendChild(b); });
+  } else { body.removeAttribute('role'); body.removeAttribute('aria-labelledby'); }
+  show(0); popupEl.hidden = false; void popupEl.offsetWidth; popupEl.classList.add('open'); $('#pTitle').focus({ preventScroll: true });
+  say(def.title + ' opened');
+}
+function closePopup(restore) {
+  if (!st.popup) return; st.popup = null; popupEl.classList.remove('open'); $('#app').classList.remove('popopen');
+  st.hideTimer = setTimeout(() => { popupEl.hidden = true; }, RM ? 0 : 200);
+  if (restore !== false) { const f = st.lastFocus; (f && document.contains(f) && f.focus ? f : cv).focus({ preventScroll: true }); }
+}
+
+/* ---------- sound ---------- */
+let AC = null, master = null, mTimer = 0, nextT = 0, step = 0;
+const MEL = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 880, 784, 659, 587], BAS = [131, 131, 175, 175, 147, 147, 196, 196];
+function tone(f, t0, d, type, g) { const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(g, t0 + .02); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(gn); gn.connect(master); o.start(t0); o.stop(t0 + d + .05); }
+function sched() { if (!AC || !st.sound) return; while (nextT < AC.currentTime + .4) { const i = step % 16; tone(MEL[i], nextT, .26, 'triangle', .05); if (i % 2 === 0) tone(BAS[(i / 2) % 8], nextT, .5, 'sine', .06); nextT += .3; step++; } }
+function blip() { if (!st.sound || !AC) return; const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + .06); g.gain.setValueAtTime(.03, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .07); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + .08); }
+function setSound(on) {
+  try {
+    if (on) { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); master = master || (() => { const m = AC.createGain(); m.gain.value = .7; m.connect(AC.destination); return m; })(); AC.resume(); st.sound = true; nextT = AC.currentTime + .1; clearInterval(mTimer); mTimer = setInterval(sched, 100); }
+    else { st.sound = false; clearInterval(mTimer); }
+  } catch (e) { st.sound = false; }
+  const b = $('#bSound'); b.setAttribute('aria-pressed', st.sound); b.textContent = 'Sound: ' + (st.sound ? 'on' : 'off'); b.setAttribute('aria-label', 'Sound (currently ' + (st.sound ? 'on' : 'off') + ')');
+}
+
+/* ---------- season ---------- */
+function setSeason(s) { season = s; P = PAL[s]; buildGround(); partKey = ''; document.querySelectorAll('[data-season]').forEach(b => b.setAttribute('aria-pressed', b.dataset.season === s)); say(s + ' season'); }
+
+/* ---------- init ---------- */
+function init() {
+  const nav = $('#bottom'), chips = $('#chips');
+  CAMPS.forEach(c => {
+    const b = document.createElement('button'); b.className = 'pbtn'; b.type = 'button'; b.dataset.camp = c.id; b.setAttribute('aria-label', 'Go to ' + c.name); b.innerHTML = '<span class="full">' + c.name.replace('&', '&amp;') + '</span><span class="short">' + c.short + '</span>'; b.onclick = () => goCamp(c.id); nav.appendChild(b);
+    const ch = document.createElement('button'); ch.className = 'chip pxl' + (c.below ? ' below' : ''); ch.type = 'button'; ch.textContent = c.name; ch.setAttribute('aria-label', 'Visit ' + c.name); ch.onclick = () => goCamp(c.id); chips.appendChild(ch); c.el = ch;
+  });
+  const cb = document.createElement('button'); cb.className = 'pbtn'; cb.type = 'button'; cb.innerHTML = '<span class="full">Contact</span><span class="short">Contact</span>'; cb.onclick = () => openPopup(EXTRA.contact); nav.appendChild(cb);
+  document.querySelectorAll('[data-season]').forEach(b => b.onclick = () => setSeason(b.dataset.season));
+  $('#bSound').onclick = () => setSound(!st.sound);
+  $('#bHelp').onclick = () => openPopup(EXTRA.help);
+  $('#bOver').onclick = () => { st.mode = 'overview'; st.snap = true; say('Overview of the whole island'); };
+  $('#pClose').onclick = () => closePopup();
+  $('#prompt').onclick = () => { if (st.near) openCamp(st.near); };
+  $('#app').inert = true;
+  $('#bStart').onclick = () => { $('#intro').hidden = true; $('#app').inert = false; st.started = true; st.mode = 'follow'; st.snap = true; cv.focus({ preventScroll: true }); say('Welcome. Use arrow keys or tap a camp.'); };
+  const K = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+  window.addEventListener('keydown', e => {
+    if (!st.started || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { if (st.popup) { e.preventDefault(); closePopup(); } return; }
+    if (st.popup) return;
+    if (K[e.key]) { st.keys[K[e.key]] = true; e.preventDefault(); }
+    else if ((e.key === 'e' || e.key === 'E') && st.near && !e.repeat) { e.preventDefault(); openCamp(st.near); }
+  });
+  window.addEventListener('keyup', e => { if (K[e.key]) st.keys[K[e.key]] = false; });
+  window.addEventListener('blur', () => { st.keys = {}; });
+  document.querySelectorAll('#dpad button').forEach(b => { const d = K[b.dataset.k]; const on = e => { e.preventDefault(); st.keys[d] = true; }, off = () => { st.keys[d] = false; }; b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, off)); });
+  const toWorld = e => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) * st.dpr + st.tr.tx) / st.S, ((e.clientY - r.top) * st.dpr + st.tr.ty) / st.S]; };
+  const hitCamp = (x, y) => CAMPS.find(c => x >= c.hit[0] && x <= c.hit[2] && y >= c.hit[1] && y <= c.hit[3]);
+  cv.addEventListener('click', e => { if (!st.started) return; const [x, y] = toWorld(e), c = hitCamp(x, y); if (c) { goCamp(c.id); return; } if (st.popup) { closePopup(false); } walkTo(Math.floor(x / 16), Math.floor(y / 16)); });
+  cv.addEventListener('pointermove', e => { const [x, y] = toWorld(e); cv.style.cursor = hitCamp(x, y) ? 'pointer' : 'default'; });
+  new ResizeObserver(() => layout()).observe(cv); layout(); buildGround();
+  let last = performance.now();
+  (function loop(n) { const dt = Math.min(.05, (n - last) / 1000); last = n; if (!document.hidden) { update(dt); updateCam(dt); render(dt); } requestAnimationFrame(loop); })(last);
+}
+window.__island = { st, goCamp, setSeason, openPopup, EXTRA, CAMPS, walk, astar, START, TREES };
+init();
+</script>
+</body>
+</html>
